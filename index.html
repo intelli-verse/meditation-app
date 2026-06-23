@@ -740,37 +740,34 @@ function loadStats() {
 }
 
 /* ══════════════════════════════════════════════════════
-   AUDIO ENGINE
+   AUDIO ENGINE  (exposed as window.audio for debugging)
 ══════════════════════════════════════════════════════ */
-const audio = {
+window.audio = {
   ctx: null, masterGain: null, nodes: [],
 
   _ensureCtx() {
     if (this.ctx) return;
     this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.value = 0;
+    this.masterGain.gain.value = 0.4;   // start at target — no ramp needed
     this.masterGain.connect(this.ctx.destination);
   },
 
-  // Kill audio nodes only — does NOT touch the gain curve
   _killNodes() {
     this.nodes.forEach(n => { try { n.stop(); } catch (e) {} });
     this.nodes = [];
   },
 
-  play(type) {
+  async play(type) {
     this._ensureCtx();
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    // Must await resume — Chrome/Safari keep ctx suspended until user gesture propagates
+    if (this.ctx.state === 'suspended') await this.ctx.resume();
 
-    // Stop existing nodes without touching gain
     this._killNodes();
 
-    // Ramp gain back up (handles both first play and switch-between-sounds)
-    const now = this.ctx.currentTime;
-    this.masterGain.gain.cancelScheduledValues(now);
-    this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
-    this.masterGain.gain.linearRampToValueAtTime(.4, now + .8);
+    // Set gain directly — linearRamp is unreliable on a freshly-resumed context
+    this.masterGain.gain.cancelScheduledValues(0);
+    this.masterGain.gain.value = 0.4;
 
     const fn = { rain: '_rain', bowl: '_bowl', ocean: '_ocean' }[type];
     if (fn) this[fn]();
@@ -778,11 +775,11 @@ const audio = {
 
   stop() {
     this._killNodes();
-    if (this.masterGain) {
-      const now = this.ctx.currentTime;
-      this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
-      this.masterGain.gain.linearRampToValueAtTime(0, now + .5);
+    if (this.masterGain && this.ctx) {
+      const t = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(t);
+      this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, t);
+      this.masterGain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
     }
   },
 
@@ -852,9 +849,9 @@ const audio = {
     this.nodes.push(src, lfo);
   },
 
-  bell() {
+  async bell() {
     this._ensureCtx();
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state === 'suspended') await this.ctx.resume();
     const now = this.ctx.currentTime;
     [[528,.4,0],[1056,.2,.02],[2112,.1,.04]].forEach(([f,g,delay]) => {
       const osc = this.ctx.createOscillator();
