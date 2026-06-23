@@ -1,9 +1,12 @@
-const CACHE = 'jx-meditation-v1';
+const CACHE = 'jx-meditation-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icons/icon.svg',
+  './sounds/rain.wav',
+  './sounds/bowl.wav',
+  './sounds/ocean.wav',
 ];
 
 self.addEventListener('install', e => {

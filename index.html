@@ -740,127 +740,57 @@ function loadStats() {
 }
 
 /* ══════════════════════════════════════════════════════
-   AUDIO ENGINE  (exposed as window.audio for debugging)
+   AUDIO ENGINE — HTML5 Audio (WAV files) + Web Audio bell
 ══════════════════════════════════════════════════════ */
 window.audio = {
-  ctx: null, masterGain: null, nodes: [],
+  els: {},      // cached HTMLAudioElement per type
+  current: null,
+  bellCtx: null,
 
-  _ensureCtx() {
-    if (this.ctx) return;
-    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.value = 0.4;   // start at target — no ramp needed
-    this.masterGain.connect(this.ctx.destination);
-  },
-
-  _killNodes() {
-    this.nodes.forEach(n => { try { n.stop(); } catch (e) {} });
-    this.nodes = [];
+  _el(type) {
+    if (!this.els[type]) {
+      const el = new Audio(`sounds/${type}.wav`);
+      el.loop = true;
+      el.volume = 0.65;
+      this.els[type] = el;
+    }
+    return this.els[type];
   },
 
   async play(type) {
-    this._ensureCtx();
-    // Must await resume — Chrome/Safari keep ctx suspended until user gesture propagates
-    if (this.ctx.state === 'suspended') await this.ctx.resume();
-
-    this._killNodes();
-
-    // Set gain directly — linearRamp is unreliable on a freshly-resumed context
-    this.masterGain.gain.cancelScheduledValues(0);
-    this.masterGain.gain.value = 0.4;
-
-    const fn = { rain: '_rain', bowl: '_bowl', ocean: '_ocean' }[type];
-    if (fn) this[fn]();
+    this.stop();
+    const el = this._el(type);
+    el.currentTime = 0;
+    try {
+      await el.play();
+      this.current = type;
+    } catch (e) {
+      console.warn('Audio play failed:', e);
+    }
   },
 
   stop() {
-    this._killNodes();
-    if (this.masterGain && this.ctx) {
-      const t = this.ctx.currentTime;
-      this.masterGain.gain.cancelScheduledValues(t);
-      this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, t);
-      this.masterGain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    if (this.current) {
+      const el = this.els[this.current];
+      if (el) { el.pause(); el.currentTime = 0; }
+      this.current = null;
     }
-  },
-
-  _noiseBuf(secs) {
-    const sr = this.ctx.sampleRate;
-    const buf = this.ctx.createBuffer(1, sr * secs, sr);
-    return buf;
-  },
-
-  _rain() {
-    const buf = this._noiseBuf(2);
-    const d   = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf; src.loop = true;
-
-    const lo = this.ctx.createBiquadFilter();
-    lo.type = 'lowpass'; lo.frequency.value = 1800;
-    const hi = this.ctx.createBiquadFilter();
-    hi.type = 'highpass'; hi.frequency.value = 300;
-
-    src.connect(hi); hi.connect(lo); lo.connect(this.masterGain);
-    src.start();
-    this.nodes.push(src);
-  },
-
-  _bowl() {
-    [[432,.22],[864,.1],[1296,.05],[216,.08]].forEach(([f, g]) => {
-      const osc = this.ctx.createOscillator();
-      const gn  = this.ctx.createGain();
-      osc.type = 'sine'; osc.frequency.value = f; gn.gain.value = g;
-
-      const lfo = this.ctx.createOscillator();
-      const lg  = this.ctx.createGain();
-      lfo.frequency.value = .04 + Math.random() * .04;
-      lg.gain.value = f * .004;
-      lfo.connect(lg); lg.connect(osc.frequency); lfo.start();
-
-      osc.connect(gn); gn.connect(this.masterGain); osc.start();
-      this.nodes.push(osc, lfo);
-    });
-  },
-
-  _ocean() {
-    const buf = this._noiseBuf(4);
-    const d   = buf.getChannelData(0);
-    let last  = 0;
-    for (let i = 0; i < d.length; i++) {
-      const w = Math.random() * 2 - 1;
-      d[i] = (last + .02 * w) / 1.02;
-      last = d[i];
-      d[i] *= 3.2;
-    }
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf; src.loop = true;
-
-    const filt = this.ctx.createBiquadFilter();
-    filt.type = 'lowpass'; filt.frequency.value = 700;
-
-    const lfo  = this.ctx.createOscillator();
-    const lfoG = this.ctx.createGain();
-    lfo.frequency.value = .07; lfoG.gain.value = 320;
-    lfo.connect(lfoG); lfoG.connect(filt.frequency); lfo.start();
-
-    src.connect(filt); filt.connect(this.masterGain); src.start();
-    this.nodes.push(src, lfo);
   },
 
   async bell() {
-    this._ensureCtx();
-    if (this.ctx.state === 'suspended') await this.ctx.resume();
-    const now = this.ctx.currentTime;
+    if (!this.bellCtx) {
+      this.bellCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (this.bellCtx.state === 'suspended') await this.bellCtx.resume();
+    const now = this.bellCtx.currentTime;
     [[528,.4,0],[1056,.2,.02],[2112,.1,.04]].forEach(([f,g,delay]) => {
-      const osc = this.ctx.createOscillator();
-      const gn  = this.ctx.createGain();
+      const osc = this.bellCtx.createOscillator();
+      const gn  = this.bellCtx.createGain();
       osc.type = 'sine'; osc.frequency.value = f;
       gn.gain.setValueAtTime(0, now + delay);
       gn.gain.linearRampToValueAtTime(g, now + delay + .01);
       gn.gain.exponentialRampToValueAtTime(.001, now + delay + 3.5);
-      osc.connect(gn); gn.connect(this.ctx.destination);
+      osc.connect(gn); gn.connect(this.bellCtx.destination);
       osc.start(now + delay); osc.stop(now + delay + 4);
     });
   }
