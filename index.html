@@ -747,32 +747,20 @@ window.audio = {
   current: null,
   bellCtx: null,
 
-  _el(type) {
-    if (!this.els[type]) {
-      const el = new Audio(`sounds/${type}.wav`);
-      el.loop = true;
-      el.volume = 0.65;
-      this.els[type] = el;
-    }
-    return this.els[type];
-  },
-
-  async play(type) {
+  play(type) {
     this.stop();
-    const el = this._el(type);
-    el.currentTime = 0;
-    try {
-      await el.play();
-      this.current = type;
-    } catch (e) {
-      console.warn('Audio play failed:', e);
-    }
+    const el = new Audio(`sounds/${type}.wav`);
+    el.loop = true;
+    el.volume = 0.65;
+    el.play().catch(e => console.warn('[sound]', e));
+    this.els[type] = el;
+    this.current = type;
   },
 
   stop() {
-    if (this.current) {
-      const el = this.els[this.current];
-      if (el) { el.pause(); el.currentTime = 0; }
+    if (this.current && this.els[this.current]) {
+      this.els[this.current].pause();
+      this.els[this.current] = null;
       this.current = null;
     }
   },
@@ -821,8 +809,11 @@ function dismissHint() {
 loadStats();
 showInstallHint();
 
+// 注销旧 Service Worker，避免缓存旧代码
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    regs.forEach(r => r.unregister());
+  });
 }
 </script>
 </body>
