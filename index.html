@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="静心">
+  <meta name="theme-color" content="#080820">
+  <title>静心冥想</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #080820;
+      --bg2:       #10103a;
+      --purple:    #7c3aed;
+      --lavender:  #a78bfa;
+      --teal:      #2dd4bf;
+      --gold:      #fbbf24;
+      --text:      #f1f5f9;
+      --text2:     #94a3b8;
+      --safe-t:    env(safe-area-inset-top, 0px);
+      --safe-b:    env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, 'SF Pro Display', 'PingFang SC', 'Helvetica Neue', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* ── Stars ── */
+    #stars {
+      position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    }
+    .star {
+      position: absolute; border-radius: 50%; background: #fff;
+      animation: twinkle var(--d,3s) ease-in-out var(--dl,0s) infinite;
+    }
+    @keyframes twinkle {
+      0%,100% { opacity: var(--lo,.1); transform: scale(1); }
+      50%      { opacity: var(--hi,.7); transform: scale(1.3); }
+    }
+
+    /* ── Screens ── */
+    .screen {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: calc(var(--safe-t) + 24px) 24px calc(var(--safe-b) + 24px);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+    .screen.hidden { opacity: 0; pointer-events: none; transform: translateY(18px); }
+
+    /* ══════════════════════════════════════
+       HOME
+    ══════════════════════════════════════ */
+    .home-logo  { font-size: 76px; filter: drop-shadow(0 0 24px rgba(167,139,250,.5)); }
+    .home-title {
+      margin-top: 6px;
+      font-size: 34px; font-weight: 800; letter-spacing: 5px;
+      background: linear-gradient(135deg, var(--lavender), var(--teal));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .home-sub { font-size: 13px; color: var(--text2); letter-spacing: 3px; margin: 6px 0 40px; }
+
+    .quick-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      width: 100%; max-width: 340px; margin-bottom: 16px;
+    }
+    .quick-card {
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 18px; padding: 20px 14px;
+      cursor: pointer; text-align: center;
+      transition: background .15s, transform .1s;
+    }
+    .quick-card:active { transform: scale(.96); background: rgba(255,255,255,.09); }
+    .qc-icon { font-size: 30px; margin-bottom: 8px; }
+    .qc-name { font-size: 13px; font-weight: 600; }
+    .qc-time { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+    .btn-outline {
+      width: 100%; max-width: 340px;
+      padding: 16px; border-radius: 16px;
+      background: rgba(124,58,237,.12);
+      border: 1px solid rgba(167,139,250,.3);
+      color: var(--lavender); font-size: 15px; font-weight: 600;
+      cursor: pointer; letter-spacing: 1px;
+      transition: background .15s, transform .1s;
+    }
+    .btn-outline:active { transform: scale(.98); background: rgba(124,58,237,.22); }
+
+    .stats-row {
+      display: flex; gap: 36px; margin-top: 36px;
+      font-size: 12px; color: var(--text2); text-align: center; letter-spacing: 1px;
+    }
+    .stat-val { display: block; font-size: 24px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+
+    /* ══════════════════════════════════════
+       SETUP
+    ══════════════════════════════════════ */
+    .btn-back {
+      position: absolute;
+      top: calc(var(--safe-t) + 14px); left: 18px;
+      width: 38px; height: 38px; border-radius: 50%;
+      background: rgba(255,255,255,.08);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; cursor: pointer; color: var(--text2);
+      transition: background .15s, transform .1s;
+    }
+    .btn-back:active { transform: scale(.9); background: rgba(255,255,255,.15); }
+
+    .setup-title { font-size: 24px; font-weight: 700; letter-spacing: 2px; margin-bottom: 30px; }
+
+    .opt-group { width: 100%; max-width: 340px; margin-bottom: 22px; }
+    .opt-label {
+      font-size: 11px; text-transform: uppercase;
+      letter-spacing: 2px; color: var(--text2); margin-bottom: 10px;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      padding: 9px 16px; border-radius: 50px;
+      border: 1px solid rgba(255,255,255,.13);
+      background: rgba(255,255,255,.05);
+      color: var(--text2); font-size: 13px;
+      cursor: pointer; transition: all .15s;
+    }
+    .pill.active {
+      background: rgba(124,58,237,.35);
+      border-color: var(--lavender);
+      color: var(--lavender);
+    }
+    .pill:active { transform: scale(.95); }
+
+    .btn-primary {
+      width: 100%; max-width: 340px;
+      padding: 20px; border-radius: 20px; border: none;
+      background: linear-gradient(135deg, var(--purple), #5b21b6);
+      color: #fff; font-size: 17px; font-weight: 700;
+      letter-spacing: 2px; cursor: pointer;
+      box-shadow: 0 8px 28px rgba(124,58,237,.4);
+      transition: transform .1s, box-shadow .1s;
+      margin-top: 8px;
+    }
+    .btn-primary:active { transform: scale(.97); box-shadow: 0 4px 14px rgba(124,58,237,.4); }
+
+    /* ══════════════════════════════════════
+       SESSION
+    ══════════════════════════════════════ */
+    .sess-hdr {
+      position: absolute;
+      top: calc(var(--safe-t) + 14px); left: 0; right: 0;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 20px;
+    }
+    .sess-pattern { font-size: 13px; color: var(--text2); letter-spacing: 1px; }
+    .btn-stop {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(255,255,255,.08);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; cursor: pointer; color: var(--text2);
+      transition: background .15s, transform .1s;
+    }
+    .btn-stop:active { transform: scale(.9); background: rgba(255,255,255,.15); }
+
+    /* Breathing orb */
+    .orb-wrap {
+      position: relative; width: 230px; height: 230px;
+      margin: 0 auto 28px; flex-shrink: 0;
+    }
+    .orb-svg {
+      position: absolute; inset: -12px;
+      width: calc(100% + 24px); height: calc(100% + 24px);
+      transform: rotate(-90deg);
+    }
+    .orb-track { fill: none; stroke: rgba(255,255,255,.04); stroke-width: 3; }
+    .orb-prog  {
+      fill: none; stroke: var(--lavender); stroke-width: 3; stroke-linecap: round;
+      transition: stroke-dashoffset 1s linear;
+    }
+    .orb {
+      position: absolute; inset: 16px; border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, rgba(45,212,191,.55), rgba(124,58,237,.35));
+      box-shadow:
+        0 0 40px rgba(45,212,191,.3),
+        0 0 80px rgba(45,212,191,.12),
+        inset 0 0 30px rgba(45,212,191,.18);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      transform: scale(.82);
+      will-change: transform, box-shadow;
+    }
+    .orb-phase { font-size: 15px; font-weight: 600; letter-spacing: 3px; color: rgba(255,255,255,.9); }
+    .orb-count { font-size: 42px; font-weight: 300; color: #fff; line-height: 1; margin-top: 2px; }
+
+    /* Outer glow ring animation */
+    .orb-ring {
+      position: absolute; inset: 4px; border-radius: 50%;
+      border: 1px solid rgba(167,139,250,.2);
+      animation: pulse-ring 3s ease-in-out infinite;
+    }
+    @keyframes pulse-ring {
+      0%,100% { opacity: .3; transform: scale(1); }
+      50%      { opacity: .6; transform: scale(1.04); }
+    }
+
+    .sess-timer {
+      font-size: 52px; font-weight: 300; letter-spacing: 4px;
+      font-variant-numeric: tabular-nums; margin-bottom: 6px;
+    }
+    .sess-cycles { font-size: 12px; color: var(--text2); letter-spacing: 2px; margin-bottom: 48px; }
+
+    .sound-row {
+      position: absolute;
+      bottom: calc(var(--safe-b) + 28px);
+      display: flex; gap: 18px;
+    }
+    .snd-btn {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; cursor: pointer;
+      transition: all .2s;
+    }
+    .snd-btn.active {
+      background: rgba(124,58,237,.3);
+      border-color: var(--lavender);
+      box-shadow: 0 0 22px rgba(124,58,237,.35);
+    }
+    .snd-btn:active { transform: scale(.91); }
+
+    /* ══════════════════════════════════════
+       COMPLETE
+    ══════════════════════════════════════ */
+    .done-emoji { font-size: 80px; margin-bottom: 14px; }
+    .done-title {
+      font-size: 28px; font-weight: 800; letter-spacing: 3px; margin-bottom: 6px;
+      background: linear-gradient(135deg, var(--lavender), var(--teal));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .done-sub { font-size: 14px; color: var(--text2); margin-bottom: 38px; text-align: center; line-height: 1.6; }
+
+    .done-cards { display: flex; gap: 16px; margin-bottom: 44px; }
+    .done-card {
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 18px; padding: 18px 24px; text-align: center;
+    }
+    .done-val { font-size: 36px; font-weight: 700; color: var(--lavender); display: block; }
+    .done-lbl { font-size: 12px; color: var(--text2); margin-top: 4px; letter-spacing: 1px; }
+
+    .btn-ghost {
+      width: 100%; max-width: 320px;
+      padding: 18px; border-radius: 18px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.12);
+      color: var(--text); font-size: 16px; font-weight: 600;
+      cursor: pointer; letter-spacing: 2px;
+      transition: background .15s, transform .1s;
+    }
+    .btn-ghost:active { transform: scale(.97); background: rgba(255,255,255,.1); }
+
+    /* ── Install hint ── */
+    #install-hint {
+      position: fixed; left: 14px; right: 14px;
+      bottom: calc(var(--safe-b) + 14px); z-index: 200;
+      background: rgba(16,16,58,.95);
+      border: 1px solid rgba(167,139,250,.3);
+      border-radius: 18px; padding: 14px 16px;
+      display: flex; gap: 12px; align-items: center;
+      backdrop-filter: blur(20px);
+      animation: slideUp .4s ease;
+      transition: opacity .3s;
+    }
+    #install-hint.hidden { display: none; }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+    .hint-text { flex: 1; font-size: 13px; color: var(--text2); line-height: 1.5; }
+    .hint-close { font-size: 20px; cursor: pointer; color: var(--text2); padding: 2px 4px; }
+  </style>
+</head>
+<body>
+
+<!-- Stars -->
+<div id="stars"></div>
+
+<!-- ═══ HOME ═══ -->
+<div class="screen" id="screen-home">
+  <div class="home-logo">🌙</div>
+  <div class="home-title">静心</div>
+  <div class="home-sub">内心宁静 · 正念冥想</div>
+
+  <div class="quick-grid">
+    <div class="quick-card" onclick="quickStart('equal',5)">
+      <div class="qc-icon">🌊</div>
+      <div class="qc-name">等比呼吸</div>
+      <div class="qc-time">5 分钟</div>
+    </div>
+    <div class="quick-card" onclick="quickStart('box',10)">
+      <div class="qc-icon">◻</div>
+      <div class="qc-name">方形呼吸</div>
+      <div class="qc-time">10 分钟</div>
+    </div>
+    <div class="quick-card" onclick="quickStart('478',10)">
+      <div class="qc-icon">✨</div>
+      <div class="qc-name">4-7-8 呼吸</div>
+      <div class="qc-time">10 分钟</div>
+    </div>
+    <div class="quick-card" onclick="quickStart('relax',15)">
+      <div class="qc-icon">🍃</div>
+      <div class="qc-name">深度放松</div>
+      <div class="qc-time">15 分钟</div>
+    </div>
+  </div>
+
+  <button class="btn-outline" onclick="showSetup()">自定义冥想 ···</button>
+
+  <div class="stats-row">
+    <div><span class="stat-val" id="s-total">0</span>次冥想</div>
+    <div><span class="stat-val" id="s-mins">0</span>分钟</div>
+    <div><span class="stat-val" id="s-streak">0</span>连续天</div>
+  </div>
+</div>
+
+<!-- ═══ SETUP ═══ -->
+<div class="screen hidden" id="screen-setup">
+  <div class="btn-back" onclick="showHome()">‹</div>
+  <div class="setup-title">自定义冥想</div>
+
+  <div class="opt-group">
+    <div class="opt-label">呼吸方式</div>
+    <div class="pills" id="p-pattern">
+      <div class="pill active" data-val="equal"  onclick="selPill(this,'pattern')">等比呼吸</div>
+      <div class="pill"        data-val="box"    onclick="selPill(this,'pattern')">方形呼吸</div>
+      <div class="pill"        data-val="478"    onclick="selPill(this,'pattern')">4-7-8</div>
+      <div class="pill"        data-val="relax"  onclick="selPill(this,'pattern')">深度放松</div>
+    </div>
+  </div>
+
+  <div class="opt-group">
+    <div class="opt-label">时长</div>
+    <div class="pills" id="p-dur">
+      <div class="pill"        data-val="3"  onclick="selPill(this,'dur')">3 分钟</div>
+      <div class="pill"        data-val="5"  onclick="selPill(this,'dur')">5 分钟</div>
+      <div class="pill active" data-val="10" onclick="selPill(this,'dur')">10 分钟</div>
+      <div class="pill"        data-val="15" onclick="selPill(this,'dur')">15 分钟</div>
+      <div class="pill"        data-val="20" onclick="selPill(this,'dur')">20 分钟</div>
+      <div class="pill"        data-val="30" onclick="selPill(this,'dur')">30 分钟</div>
+    </div>
+  </div>
+
+  <div class="opt-group">
+    <div class="opt-label">背景音</div>
+    <div class="pills" id="p-sound">
+      <div class="pill active" data-val="none"  onclick="selPill(this,'sound')">无声</div>
+      <div class="pill"        data-val="rain"  onclick="selPill(this,'sound')">🌧 雨声</div>
+      <div class="pill"        data-val="bowl"  onclick="selPill(this,'sound')">🔔 颂钵</div>
+      <div class="pill"        data-val="ocean" onclick="selPill(this,'sound')">🌊 海浪</div>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startSession()">开始冥想</button>
+</div>
+
+<!-- ═══ SESSION ═══ -->
+<div class="screen hidden" id="screen-session">
+  <div class="sess-hdr">
+    <div class="sess-pattern" id="sess-name">等比呼吸</div>
+    <div class="btn-stop" onclick="stopSession()">✕</div>
+  </div>
+
+  <div class="orb-wrap">
+    <svg class="orb-svg" viewBox="0 0 254 254">
+      <circle class="orb-track" cx="127" cy="127" r="124"/>
+      <circle class="orb-prog"  cx="127" cy="127" r="124"
+        id="ring-prog"
+        stroke-dasharray="779.0"
+        stroke-dashoffset="779.0"/>
+    </svg>
+    <div class="orb-ring"></div>
+    <div class="orb" id="orb">
+      <div class="orb-phase" id="orb-phase">准备</div>
+      <div class="orb-count" id="orb-count">·</div>
+    </div>
+  </div>
+
+  <div class="sess-timer" id="sess-timer">10:00</div>
+  <div class="sess-cycles" id="sess-cycles">第 1 轮</div>
+
+  <div class="sound-row">
+    <div class="snd-btn" id="snd-rain"  onclick="toggleSound('rain')">🌧</div>
+    <div class="snd-btn" id="snd-bowl"  onclick="toggleSound('bowl')">🔔</div>
+    <div class="snd-btn" id="snd-ocean" onclick="toggleSound('ocean')">🌊</div>
+  </div>
+</div>
+
+<!-- ═══ COMPLETE ═══ -->
+<div class="screen hidden" id="screen-complete">
+  <div class="done-emoji">🌟</div>
+  <div class="done-title">冥想完成</div>
+  <div class="done-sub" id="done-quote">愿你内心平静，充满力量</div>
+
+  <div class="done-cards">
+    <div class="done-card">
+      <span class="done-val" id="done-mins">0</span>
+      <div class="done-lbl">分钟</div>
+    </div>
+    <div class="done-card">
+      <span class="done-val" id="done-cyc">0</span>
+      <div class="done-lbl">呼吸轮</div>
+    </div>
+  </div>
+
+  <button class="btn-ghost" onclick="showHome()">返回首页</button>
+</div>
+
+<!-- Install hint -->
+<div id="install-hint" class="hidden">
+  <span style="font-size:22px">📲</span>
+  <span class="hint-text">
+    Safari 中点击 <b>分享</b> → <b>添加到主屏幕</b><br>像 App 一样随时使用
+  </span>
+  <span class="hint-close" onclick="dismissHint()">✕</span>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   STARS
+══════════════════════════════════════════════════════ */
+(function () {
+  const c = document.getElementById('stars');
+  for (let i = 0; i < 90; i++) {
+    const el = document.createElement('div');
+    el.className = 'star';
+    const sz = Math.random() * 2.2 + .4;
+    el.style.cssText = `
+      width:${sz}px;height:${sz}px;
+      left:${Math.random()*100}%;top:${Math.random()*100}%;
+      --d:${(Math.random()*3+2).toFixed(1)}s;
+      --dl:${(Math.random()*5).toFixed(1)}s;
+      --lo:${(Math.random()*.15+.05).toFixed(2)};
+      --hi:${(Math.random()*.5+.25).toFixed(2)};
+    `;
+    c.appendChild(el);
+  }
+})();
+
+/* ══════════════════════════════════════════════════════
+   DATA
+══════════════════════════════════════════════════════ */
+const PATTERNS = {
+  equal: {
+    name: '等比呼吸',
+    phases: [
+      { name: '吸气', dur: 5, type: 'in' },
+      { name: '呼气', dur: 5, type: 'out' }
+    ]
+  },
+  box: {
+    name: '方形呼吸',
+    phases: [
+      { name: '吸气', dur: 4, type: 'in' },
+      { name: '屏息', dur: 4, type: 'hold' },
+      { name: '呼气', dur: 4, type: 'out' },
+      { name: '屏息', dur: 4, type: 'hold' }
+    ]
+  },
+  '478': {
+    name: '4-7-8 呼吸',
+    phases: [
+      { name: '吸气', dur: 4, type: 'in' },
+      { name: '屏息', dur: 7, type: 'hold' },
+      { name: '呼气', dur: 8, type: 'out' }
+    ]
+  },
+  relax: {
+    name: '深度放松',
+    phases: [
+      { name: '吸气', dur: 4, type: 'in' },
+      { name: '呼气', dur: 6, type: 'out' }
+    ]
+  }
+};
+
+const QUOTES = [
+  '每一次呼吸，都是回到当下的邀请。',
+  '内心的平静，是最深的力量。',
+  '放松，让一切如其所是。',
+  '你的内心，永远是宁静的港湾。',
+  '与自己同在，是最珍贵的相遇。',
+  '慢下来，感受这一刻的美好。',
+];
+
+/* ══════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════ */
+let cfg = { pattern: 'equal', dur: 10, sound: 'none' };
+let sess = {
+  active: false,
+  remaining: 0,
+  totalSecs: 0,
+  phaseIdx: 0,
+  phaseLeft: 0,
+  cycles: 0,
+  sessTimer: null,
+  breathTimer: null,
+};
+
+/* ══════════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById('screen-' + id).classList.remove('hidden');
+}
+
+function showHome() {
+  stopSession();
+  loadStats();
+  showScreen('home');
+}
+
+function showSetup() {
+  showScreen('setup');
+}
+
+/* ══════════════════════════════════════════════════════
+   SETUP
+══════════════════════════════════════════════════════ */
+function selPill(el, group) {
+  const container = { pattern: 'p-pattern', dur: 'p-dur', sound: 'p-sound' }[group];
+  document.querySelectorAll('#' + container + ' .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  cfg[group] = isNaN(+el.dataset.val) ? el.dataset.val : +el.dataset.val;
+}
+
+function quickStart(pattern, dur) {
+  cfg = { pattern, dur, sound: 'none' };
+  startSession();
+}
+
+/* ══════════════════════════════════════════════════════
+   SESSION
+══════════════════════════════════════════════════════ */
+function startSession() {
+  showScreen('session');
+
+  const pat = PATTERNS[cfg.pattern];
+  document.getElementById('sess-name').textContent = pat.name;
+
+  sess.active    = true;
+  sess.remaining = cfg.dur * 60;
+  sess.totalSecs = cfg.dur * 60;
+  sess.phaseIdx  = 0;
+  sess.phaseLeft = 0;
+  sess.cycles    = 0;
+
+  // Reset orb
+  const orb = document.getElementById('orb');
+  orb.style.transition = 'none';
+  orb.style.transform  = 'scale(.82)';
+  orb.style.boxShadow  = '0 0 40px rgba(45,212,191,.3),0 0 80px rgba(45,212,191,.12),inset 0 0 30px rgba(45,212,191,.18)';
+  orb.getBoundingClientRect(); // force reflow
+
+  updateTimer();
+  document.getElementById('sess-cycles').textContent = '第 1 轮';
+
+  // Sound
+  if (cfg.sound !== 'none') {
+    audio.init();
+    audio.play(cfg.sound);
+    document.querySelectorAll('.snd-btn').forEach(b => b.classList.remove('active'));
+    const btn = document.getElementById('snd-' + cfg.sound);
+    if (btn) btn.classList.add('active');
+  } else {
+    document.querySelectorAll('.snd-btn').forEach(b => b.classList.remove('active'));
+  }
+
+  // Short countdown then start breathing
+  let pre = 3;
+  document.getElementById('orb-phase').textContent = '准备';
+  document.getElementById('orb-count').textContent  = pre;
+
+  const preTimer = setInterval(() => {
+    pre--;
+    if (pre > 0) {
+      document.getElementById('orb-count').textContent = pre;
+    } else {
+      clearInterval(preTimer);
+      if (sess.active) runPhase();
+    }
+  }, 1000);
+
+  // Main countdown
+  sess.sessTimer = setInterval(() => {
+    sess.remaining--;
+    updateTimer();
+    if (sess.remaining <= 0) completeSession();
+  }, 1000);
+}
+
+function updateTimer() {
+  const m = Math.floor(sess.remaining / 60);
+  const s = sess.remaining % 60;
+  document.getElementById('sess-timer').textContent =
+    String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+
+  // Progress ring
+  const circ = 779.0;
+  const pct  = 1 - sess.remaining / sess.totalSecs;
+  document.getElementById('ring-prog').style.strokeDashoffset = circ * (1 - pct);
+}
+
+function runPhase() {
+  if (!sess.active) return;
+  const pat   = PATTERNS[cfg.pattern];
+  const phase = pat.phases[sess.phaseIdx];
+
+  sess.phaseLeft = phase.dur;
+  updateOrbPhase(phase);
+
+  sess.breathTimer = setInterval(() => {
+    sess.phaseLeft--;
+    document.getElementById('orb-count').textContent = sess.phaseLeft;
+
+    if (sess.phaseLeft <= 0) {
+      clearInterval(sess.breathTimer);
+      sess.phaseIdx++;
+      if (sess.phaseIdx >= pat.phases.length) {
+        sess.phaseIdx = 0;
+        sess.cycles++;
+        document.getElementById('sess-cycles').textContent = `第 ${sess.cycles + 1} 轮`;
+      }
+      if (sess.active) runPhase();
+    }
+  }, 1000);
+}
+
+function updateOrbPhase(phase) {
+  const orb = document.getElementById('orb');
+  document.getElementById('orb-phase').textContent = phase.name;
+  document.getElementById('orb-count').textContent  = phase.dur;
+
+  // Animate orb
+  const dur = phase.dur;
+  orb.style.transition = `transform ${dur}s cubic-bezier(.4,0,.6,1), box-shadow ${dur}s ease`;
+
+  if (phase.type === 'in') {
+    orb.style.transform  = 'scale(1.28)';
+    orb.style.boxShadow  =
+      '0 0 60px rgba(45,212,191,.55),0 0 110px rgba(45,212,191,.25),inset 0 0 40px rgba(45,212,191,.3)';
+  } else if (phase.type === 'out') {
+    orb.style.transform  = 'scale(.75)';
+    orb.style.boxShadow  =
+      '0 0 20px rgba(45,212,191,.2),0 0 40px rgba(45,212,191,.08),inset 0 0 18px rgba(45,212,191,.1)';
+  } else {
+    // hold — subtle pulse via ring-only, no transform change
+    orb.style.transition = 'box-shadow .8s ease';
+    const isLarge = orb.style.transform === 'scale(1.28)';
+    orb.style.boxShadow = isLarge
+      ? '0 0 50px rgba(124,58,237,.5),0 0 90px rgba(124,58,237,.2),inset 0 0 30px rgba(124,58,237,.25)'
+      : '0 0 18px rgba(124,58,237,.3),0 0 36px rgba(124,58,237,.1),inset 0 0 14px rgba(124,58,237,.15)';
+  }
+}
+
+function stopSession() {
+  sess.active = false;
+  if (sess.sessTimer)  { clearInterval(sess.sessTimer);  sess.sessTimer  = null; }
+  if (sess.breathTimer){ clearInterval(sess.breathTimer); sess.breathTimer = null; }
+  audio.stop();
+  document.querySelectorAll('.snd-btn').forEach(b => b.classList.remove('active'));
+}
+
+function completeSession() {
+  stopSession();
+  saveStats(cfg.dur, sess.cycles);
+
+  document.getElementById('done-mins').textContent = cfg.dur;
+  document.getElementById('done-cyc').textContent  = sess.cycles;
+  document.getElementById('done-quote').textContent =
+    QUOTES[Math.floor(Math.random() * QUOTES.length)];
+
+  showScreen('complete');
+
+  // Play completion bell
+  audio.bell();
+}
+
+/* ══════════════════════════════════════════════════════
+   SOUND TOGGLE IN SESSION
+══════════════════════════════════════════════════════ */
+function toggleSound(type) {
+  const btn = document.getElementById('snd-' + type);
+  if (btn.classList.contains('active')) {
+    btn.classList.remove('active');
+    audio.stop();
+  } else {
+    document.querySelectorAll('.snd-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (!audio.ctx) audio.init();
+    audio.play(type);
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   STATS
+══════════════════════════════════════════════════════ */
+function saveStats(minutes, cycles) {
+  const s = JSON.parse(localStorage.getItem('jx-stats') || '{"n":0,"m":0,"dates":[]}');
+  s.n++;
+  s.m += minutes;
+  s.dates.push(new Date().toDateString());
+  localStorage.setItem('jx-stats', JSON.stringify(s));
+}
+
+function loadStats() {
+  const s = JSON.parse(localStorage.getItem('jx-stats') || '{"n":0,"m":0,"dates":[]}');
+  document.getElementById('s-total').textContent  = s.n;
+  document.getElementById('s-mins').textContent   = s.m;
+
+  let streak = 0;
+  const unique = [...new Set(s.dates)].sort().reverse();
+  const today  = new Date().toDateString();
+  const yest   = new Date(Date.now() - 864e5).toDateString();
+  if (unique.length && (unique[0] === today || unique[0] === yest)) {
+    const base = new Date(unique[0]);
+    for (let i = 0; i < unique.length; i++) {
+      const exp = new Date(base.getTime() - i * 864e5).toDateString();
+      if (unique[i] === exp) streak++;
+      else break;
+    }
+  }
+  document.getElementById('s-streak').textContent = streak;
+}
+
+/* ══════════════════════════════════════════════════════
+   AUDIO ENGINE
+══════════════════════════════════════════════════════ */
+const audio = {
+  ctx: null, masterGain: null, nodes: [],
+
+  init() {
+    if (this.ctx) return;
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = 0;
+    this.masterGain.connect(this.ctx.destination);
+    this.masterGain.gain.linearRampToValueAtTime(.4, this.ctx.currentTime + 1.2);
+  },
+
+  play(type) {
+    this.stop();
+    if (!this.ctx) this.init();
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    const fn = { rain: '_rain', bowl: '_bowl', ocean: '_ocean' }[type];
+    if (fn) this[fn]();
+  },
+
+  stop() {
+    this.nodes.forEach(n => { try { n.stop(); } catch (e) {} });
+    this.nodes = [];
+    if (this.masterGain) {
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
+      this.masterGain.gain.linearRampToValueAtTime(0, now + .5);
+    }
+  },
+
+  _noiseBuf(secs) {
+    const sr = this.ctx.sampleRate;
+    const buf = this.ctx.createBuffer(1, sr * secs, sr);
+    return buf;
+  },
+
+  _rain() {
+    const buf = this._noiseBuf(2);
+    const d   = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+
+    const lo = this.ctx.createBiquadFilter();
+    lo.type = 'lowpass'; lo.frequency.value = 1800;
+    const hi = this.ctx.createBiquadFilter();
+    hi.type = 'highpass'; hi.frequency.value = 300;
+
+    src.connect(hi); hi.connect(lo); lo.connect(this.masterGain);
+    src.start();
+    this.nodes.push(src);
+  },
+
+  _bowl() {
+    [[432,.22],[864,.1],[1296,.05],[216,.08]].forEach(([f, g]) => {
+      const osc = this.ctx.createOscillator();
+      const gn  = this.ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = f; gn.gain.value = g;
+
+      const lfo = this.ctx.createOscillator();
+      const lg  = this.ctx.createGain();
+      lfo.frequency.value = .04 + Math.random() * .04;
+      lg.gain.value = f * .004;
+      lfo.connect(lg); lg.connect(osc.frequency); lfo.start();
+
+      osc.connect(gn); gn.connect(this.masterGain); osc.start();
+      this.nodes.push(osc, lfo);
+    });
+  },
+
+  _ocean() {
+    const buf = this._noiseBuf(4);
+    const d   = buf.getChannelData(0);
+    let last  = 0;
+    for (let i = 0; i < d.length; i++) {
+      const w = Math.random() * 2 - 1;
+      d[i] = (last + .02 * w) / 1.02;
+      last = d[i];
+      d[i] *= 3.2;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+
+    const filt = this.ctx.createBiquadFilter();
+    filt.type = 'lowpass'; filt.frequency.value = 700;
+
+    const lfo  = this.ctx.createOscillator();
+    const lfoG = this.ctx.createGain();
+    lfo.frequency.value = .07; lfoG.gain.value = 320;
+    lfo.connect(lfoG); lfoG.connect(filt.frequency); lfo.start();
+
+    src.connect(filt); filt.connect(this.masterGain); src.start();
+    this.nodes.push(src, lfo);
+  },
+
+  bell() {
+    if (!this.ctx) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    const now = this.ctx.currentTime;
+    [[528,.4,0],[1056,.2,.02],[2112,.1,.04]].forEach(([f,g,delay]) => {
+      const osc = this.ctx.createOscillator();
+      const gn  = this.ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = f;
+      gn.gain.setValueAtTime(0, now + delay);
+      gn.gain.linearRampToValueAtTime(g, now + delay + .01);
+      gn.gain.exponentialRampToValueAtTime(.001, now + delay + 3.5);
+      osc.connect(gn); gn.connect(this.ctx.destination);
+      osc.start(now + delay); osc.stop(now + delay + 4);
+    });
+  }
+};
+
+/* ══════════════════════════════════════════════════════
+   INSTALL HINT
+══════════════════════════════════════════════════════ */
+function showInstallHint() {
+  const isIOS      = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const standalone = window.navigator.standalone;
+  const dismissed  = localStorage.getItem('jx-hint');
+  if (isIOS && !standalone && !dismissed) {
+    setTimeout(() => {
+      document.getElementById('install-hint').classList.remove('hidden');
+    }, 4000);
+  }
+}
+
+function dismissHint() {
+  document.getElementById('install-hint').classList.add('hidden');
+  localStorage.setItem('jx-hint', '1');
+}
+
+/* ══════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════ */
+loadStats();
+showInstallHint();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
